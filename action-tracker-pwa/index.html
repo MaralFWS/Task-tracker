@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Action Tracker</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#1a1916" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Action Tracker" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: rgba(0,0,0,0.09);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1916;
+    --text-muted: #6b6a66;
+    --text-faint: #9e9c97;
+    --accent: #1a1916;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.10), 0 2px 4px rgba(0,0,0,0.06);
+
+    --c-complete-bg: #eaf3de; --c-complete-text: #3b6d11; --c-complete-bar: #639922;
+    --c-ontrack-bg: #e6f1fb; --c-ontrack-text: #185fa5; --c-ontrack-bar: #378add;
+    --c-delayed-bg: #faeeda; --c-delayed-text: #854f0b; --c-delayed-bar: #ef9f27;
+    --c-overdue-bg: #fcebeb; --c-overdue-text: #a32d2d; --c-overdue-bar: #e24b4a;
+    --c-notinit-bg: #f1efe8; --c-notinit-text: #5f5e5a; --c-notinit-bar: #aaa9a4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614;
+      --surface: #1f1e1c;
+      --surface2: #2a2926;
+      --border: rgba(255,255,255,0.09);
+      --border-strong: rgba(255,255,255,0.18);
+      --text: #eeede9;
+      --text-muted: #9e9c97;
+      --text-faint: #6b6a66;
+      --accent: #eeede9;
+      --c-complete-bg: #1a2e08; --c-complete-text: #a3cc6e;
+      --c-ontrack-bg: #04213f; --c-ontrack-text: #7ab8f0;
+      --c-delayed-bg: #2e1c04; --c-delayed-text: #f0b14e;
+      --c-overdue-bg: #2e0a0a; --c-overdue-text: #f09595;
+      --c-notinit-bg: #242320; --c-notinit-text: #8a8880;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 15px; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 1rem; }
+  .logo { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+  .logo span { color: var(--text-muted); font-weight: 400; }
+  .week-badge {
+    font-size: 12px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 10px; color: var(--text-muted);
+  }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); padding: 0 2rem; background: var(--surface); }
+  .tab {
+    padding: 12px 16px; font-size: 13px; font-weight: 500; color: var(--text-muted);
+    border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; transition: color 0.15s, border-color 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+  .tab-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 4px;
+    background: var(--surface2); border-radius: 9px; font-size: 10px;
+    font-weight: 600; margin-left: 5px; color: var(--text-muted);
+  }
+  .tab.active .tab-count { background: var(--text); color: var(--bg); }
+
+  /* MAIN */
+  .main { padding: 1.75rem 2rem; max-width: 1300px; margin: 0 auto; }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 1.75rem; }
+  .metric {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+  }
+  .metric-label { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .metric-value { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+  .metric-value.danger { color: var(--c-overdue-text); }
+  .metric-value.warning { color: var(--c-delayed-text); }
+  .metric-value.success { color: var(--c-complete-text); }
+  .metric-value.info { color: var(--c-ontrack-text); }
+  .metric-sub { font-size: 11px; color: var(--text-faint); margin-top: 4px; }
+
+  /* TOOLBAR */
+  .toolbar {
+    display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--text-faint); }
+  .search-wrap input { width: 100%; padding-left: 34px; }
+  input[type=text], input[type=date], select, textarea {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 7px 11px; font-size: 13px; color: var(--text); font-family: inherit;
+    outline: none; transition: border-color 0.15s;
+  }
+  input[type=text]:focus, input[type=date]:focus, select:focus, textarea:focus {
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px rgba(0,0,0,0.06);
+  }
+  select { cursor: pointer; }
+  textarea { resize: vertical; width: 100%; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; font-size: 13px; font-weight: 500;
+    border-radius: var(--radius); border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    white-space: nowrap; font-family: inherit;
+  }
+  .btn:hover { background: var(--surface2); border-color: var(--border-strong); }
+  .btn-primary {
+    background: var(--text); color: var(--bg); border-color: var(--text);
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-danger { color: var(--c-overdue-text); border-color: var(--c-overdue-bar); }
+  .btn-danger:hover { background: var(--c-overdue-bg); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* TABLE */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--surface2); }
+  thead th {
+    padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600;
+    color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  thead th.sortable { cursor: pointer; user-select: none; }
+  thead th.sortable:hover { color: var(--text-muted); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr.overdue-row { background: rgba(226,75,74,0.04); }
+  tbody tr.overdue-row:hover { background: rgba(226,75,74,0.08); }
+  td { padding: 11px 14px; font-size: 13px; vertical-align: middle; color: var(--text); }
+  td.muted { color: var(--text-muted); }
+  .td-action { max-width: 280px; }
+  .td-action-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .actions-cell { display: flex; gap: 4px; align-items: center; }
+  .icon-btn {
+    background: none; border: none; cursor: pointer; color: var(--text-faint);
+    padding: 5px; border-radius: 6px; line-height: 1; transition: color 0.1s, background 0.1s;
+    font-size: 15px;
+  }
+  .icon-btn:hover { color: var(--text); background: var(--surface2); }
+  .icon-btn.mail:hover { color: var(--c-ontrack-text); }
+  .icon-btn.del:hover { color: var(--c-overdue-text); }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-complete { background: var(--c-complete-bg); color: var(--c-complete-text); }
+  .badge-ontrack { background: var(--c-ontrack-bg); color: var(--c-ontrack-text); }
+  .badge-delayed { background: var(--c-delayed-bg); color: var(--c-delayed-text); }
+  .badge-notinit { background: var(--c-notinit-bg); color: var(--c-notinit-text); }
+  .badge-overdue { background: var(--c-overdue-bg); color: var(--c-overdue-text); }
+
+  .priority-pip {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+    font-weight: 600; color: var(--text-muted);
+  }
+  .pip { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .pip-1 { background: #e24b4a; }
+  .pip-2 { background: #ef9f27; }
+  .pip-3 { background: #378add; }
+  .pip-4 { background: #888780; }
+  .pip-5 { background: #c4c3be; }
+
+  .overdue-date { color: var(--c-overdue-text); font-weight: 600; }
+
+  /* OWNER CARDS */
+  .owner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .owner-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.25rem; transition: border-color 0.15s;
+  }
+  .owner-card.has-alert { border-color: var(--c-overdue-bar); }
+  .owner-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .owner-info { flex: 1; }
+  .owner-name { font-weight: 600; font-size: 14px; color: var(--text); }
+  .owner-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .progress-bar {
+    height: 6px; border-radius: 3px; background: var(--surface2);
+    overflow: hidden; display: flex; margin-bottom: 12px;
+  }
+  .progress-seg { height: 100%; transition: width 0.4s; }
+  .action-list { font-size: 12px; }
+  .action-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .action-item:last-child { border-bottom: none; }
+  .action-item-text { flex: 1; color: var(--text); line-height: 1.4; }
+  .action-item-app { color: var(--text-faint); font-size: 11px; }
+  .action-item-meta { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-top: 1px; }
+
+  /* OVERVIEW CHARTS */
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.25rem;
+  }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 1rem; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-label { width: 130px; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 16px; background: var(--surface2); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar-seg { height: 100%; }
+  .bar-total { width: 24px; text-align: right; font-size: 11px; color: var(--text-faint); }
+  .donut-wrap { display: flex; align-items: center; gap: 1.5rem; }
+  .donut-legend { flex: 1; }
+  .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .legend-label { flex: 1; color: var(--text-muted); }
+  .legend-val { font-weight: 600; color: var(--text); }
+
+  /* MODAL */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 200; align-items: center; justify-content: center; padding: 1rem;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: var(--radius-lg);
+    border: 1px solid var(--border); width: 560px; max-width: 100%;
+    max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-md);
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
+  }
+  .modal-header h2 { font-size: 15px; font-weight: 600; }
+  .modal-body { padding: 1.5rem; }
+  .modal-footer {
+    display: flex; gap: 8px; justify-content: flex-end;
+    padding: 1rem 1.5rem; border-top: 1px solid var(--border);
+  }
+  .field { margin-bottom: 1rem; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .email-preview {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1rem; font-size: 13px; line-height: 1.75; color: var(--text);
+    white-space: pre-wrap; min-height: 220px; font-family: 'Georgia', serif;
+  }
+  .email-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .email-meta span { font-weight: 600; color: var(--text); }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 3rem; color: var(--text-faint); font-size: 13px; }
+  .empty svg { margin-bottom: 12px; opacity: 0.4; }
+
+  /* TOAST */
+  .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 500; box-shadow: var(--shadow-md);
+    animation: slideIn 0.2s ease; display: flex; align-items: center; gap: 8px;
+  }
+  @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* LEGEND ROW */
+  .status-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .status-legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); }
+  .status-legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .metrics { grid-template-columns: repeat(3, 1fr); }
+    .overview-grid { grid-template-columns: 1fr; }
+    .main { padding: 1rem; }
+    .topbar { padding: 0 1rem; }
+    .tabs { padding: 0 1rem; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .owner-grid { grid-template-columns: 1fr; }
+  }
+
+
+  /* PWA install banner */
+  .install-bar {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--text); color: var(--bg); padding: 12px 1.5rem;
+    z-index: 500; align-items: center; gap: 12px; justify-content: space-between;
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.2);
+  }
+  .install-bar.visible { display: flex; }
+  .install-bar p { font-size: 13px; font-weight: 500; }
+  .install-bar p small { display: block; font-size: 11px; opacity: 0.65; font-weight: 400; margin-top: 1px; }
+  .install-bar-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-install { background: var(--bg); color: var(--text); border: none; border-radius: var(--radius); padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-dismiss { background: transparent; color: var(--bg); border: 1px solid rgba(255,255,255,0.25); border-radius: var(--radius); padding: 8px 12px; font-size: 13px; cursor: pointer; opacity: 0.75; }
+  .update-bar {
+    display: none; position: fixed; top: 58px; left: 0; right: 0;
+    background: var(--c-ontrack-bg); border-bottom: 1px solid var(--c-ontrack-bar);
+    padding: 8px 1.5rem; z-index: 499; align-items: center; gap: 12px; justify-content: space-between;
+  }
+  .update-bar.visible { display: flex; }
+  .update-bar p { font-size: 13px; color: var(--c-ontrack-text); }
+  .btn-update { background: var(--c-ontrack-bar); color: #fff; border: none; border-radius: var(--radius); padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .offline-badge {
+    display: none; background: var(--c-delayed-bg); color: var(--c-delayed-text);
+    border: 1px solid var(--c-delayed-bar); border-radius: 6px;
+    padding: 3px 10px; font-size: 11px; font-weight: 600;
+  }
+  .offline-badge.visible { display: inline-block; }
+  /* IMPORT/EXPORT */
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">Action Tracker <span>/ Client Pressure Board</span></div>
+    <div class="week-badge" id="week-badge"></div>
+    <span class="offline-badge" id="offline-badge">Offline</span>
+  </div>
+  <div class="topbar-right">
+    <label for="file-input" class="btn btn-sm" title="Import data from JSON">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Import
+    </label>
+    <input type="file" id="file-input" accept=".json" onchange="importData(event)" />
+    <button class="btn btn-sm" onclick="exportData()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <button class="btn btn-primary btn-sm" onclick="openAdd()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add action
+    </button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('list', this)">
+    All actions <span class="tab-count" id="tc-list">0</span>
+  </button>
+  <button class="tab" onclick="switchTab('owners', this)">
+    Owner accountability <span class="tab-count" id="tc-owners">0</span>
+  </button>
+  <button class="tab" onclick="switchTab('overview', this)">
+    Overview
+  </button>
+</div>
+
+<div class="main">
+  <div class="metrics" id="metrics"></div>
+
+  <!-- LIST TAB -->
+  <div id="tab-list">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="q-search" placeholder="Search actions, owners, apps…" oninput="renderList()" />
+      </div>
+      <select id="q-status" onchange="renderList()">
+        <option value="">All statuses</option>
+        <option>On Track</option>
+        <option>Delayed</option>
+        <option>Not Initiated</option>
+        <option>Complete</option>
+        <option value="__overdue">Overdue only</option>
+      </select>
+      <select id="q-owner" onchange="renderList()">
+        <option value="">All owners</option>
+      </select>
+      <select id="q-priority" onchange="renderList()">
+        <option value="">All priorities</option>
+        <option value="1">P1</option>
+        <option value="2">P2</option>
+        <option value="3">P3</option>
+        <option value="4">P4</option>
+        <option value="5">P5</option>
+      </select>
+      <select id="q-sort" onchange="renderList()">
+        <option value="due">Sort: due date</option>
+        <option value="priority">Sort: priority</option>
+        <option value="status">Sort: status</option>
+        <option value="owner">Sort: owner</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Owner</th>
+            <th>App</th>
+            <th class="td-action">Action</th>
+            <th>Priority</th>
+            <th>Due date</th>
+            <th>Status</th>
+            <th>Last reminder</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- OWNERS TAB -->
+  <div id="tab-owners" style="display:none;">
+    <div class="status-legend">
+      <span class="status-legend-item"><span class="status-legend-dot" style="background:var(--c-complete-bar)"></span>Complete</span>
+      <span class="status-legend-item"><span class="status-legend-dot" style="background:var(--c-ontrack-bar)"></span>On track</span>
+      <span class="status-legend-item"><span class="status-legend-dot" style="background:var(--c-delayed-bar)"></span>Delayed</span>
+      <span class="status-legend-item"><span class="status-legend-dot" style="background:var(--c-overdue-bar)"></span>Overdue</span>
+      <span class="status-legend-item"><span class="status-legend-dot" style="background:var(--c-notinit-bar)"></span>Not initiated</span>
+    </div>
+    <div class="owner-grid" id="owner-grid"></div>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview" style="display:none;">
+    <div class="overview-grid">
+      <div class="chart-card">
+        <div class="chart-title">Actions by owner — accountability breakdown</div>
+        <div id="owner-bars"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Status distribution</div>
+        <div class="donut-wrap">
+          <canvas id="donut-canvas" width="130" height="130" style="flex-shrink:0;"></canvas>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Due date pressure — actions expiring soon</div>
+        <div id="timeline-bars"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Priority breakdown</div>
+        <div id="priority-bars"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="overlay" id="modal-form">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="form-title">Add action</h2>
+      <button class="icon-btn" onclick="closeModal('modal-form')" aria-label="Close">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field">
+          <label>Owner *</label>
+          <input type="text" id="f-owner" placeholder="e.g. Theresa Nieto" style="width:100%" />
+        </div>
+        <div class="field">
+          <label>App *</label>
+          <input type="text" id="f-app" placeholder="e.g. Material Sampling" style="width:100%" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Action description *</label>
+        <textarea id="f-action" rows="3" placeholder="What needs to be done?"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Due date</label>
+          <input type="date" id="f-due" style="width:100%" />
+        </div>
+        <div class="field">
+          <label>Priority</label>
+          <select id="f-priority" style="width:100%">
+            <option value="1">P1 — highest</option>
+            <option value="2" selected>P2</option>
+            <option value="3">P3</option>
+            <option value="4">P4</option>
+            <option value="5">P5 — lowest</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Status</label>
+          <select id="f-status" style="width:100%">
+            <option>Not Initiated</option>
+            <option>On Track</option>
+            <option>Delayed</option>
+            <option>Complete</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>System / reference</label>
+          <input type="text" id="f-system" placeholder="e.g. Quality Docs" style="width:100%" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Wave / complexity</label>
+        <input type="text" id="f-wave" placeholder="e.g. Simple, Wave 2" style="width:100%" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-form')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAction()">Save action</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMAIL MODAL -->
+<div class="overlay" id="modal-email">
+  <div class="modal" style="width:620px;">
+    <div class="modal-header">
+      <h2>Draft reminder email</h2>
+      <button class="icon-btn" onclick="closeModal('modal-email')" aria-label="Close">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="email-meta" id="email-meta"></div>
+      <div class="email-preview" id="email-preview" contenteditable="true"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-email')">Close</button>
+      <button class="btn" onclick="copyEmail()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy email
+      </button>
+      <button class="btn btn-primary" onclick="markReminded()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Mark as reminded
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- PWA Install Banner -->
+<div class="install-bar" id="install-bar" role="status">
+  <p>Install Action Tracker
+    <small>Works offline · Saves to your device · No app store needed</small>
+  </p>
+  <div class="install-bar-actions">
+    <button class="btn-dismiss" onclick="dismissInstall()">Not now</button>
+    <button class="btn-install" onclick="doInstall()">Install app</button>
+  </div>
+</div>
+
+<!-- Update Banner -->
+<div class="update-bar" id="update-bar" role="status">
+  <p>🔄 A new version is available</p>
+  <button class="btn-update" onclick="doUpdate()">Reload to update</button>
+</div>
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'action_tracker_v2';
+
+const SEED = [
+  { id:1, owner:'Theresa Nieto', app:'Bulk Sanitization', action:'Complete Review of App Delivery Doc in QDocs', priority:2, due:'2025-06-25', status:'Complete', system:'Quality Docs', wave:'', submitted:'2025-06-19', reminder:'2025-06-24', completed:'2025-06-27' },
+  { id:2, owner:'Alex Kim', app:'Material Sampling', action:'Complete Approval of App Delivery Doc in QDocs', priority:1, due:'2025-06-27', status:'Complete', system:'Quality Docs', wave:'', submitted:'2025-06-26', reminder:'2025-06-26', completed:'2025-06-27' },
+  { id:3, owner:'Jordan Walsh', app:'Equipment Use Log', action:'Complete Review of App Delivery Doc in QDocs', priority:3, due:'2025-06-25', status:'Complete', system:'Quality Docs', wave:'', submitted:'2025-06-19', reminder:'2025-07-08', completed:'2025-07-10' },
+  { id:4, owner:'Alex Kim', app:'Room Cleaning', action:'Complete Review of App Spec — send email confirming review', priority:1, due:'2025-06-27', status:'Complete', system:'Teams / Sharepoint', wave:'', submitted:'2025-06-16', reminder:'2025-06-24', completed:'2025-06-25' },
+  { id:5, owner:'Jordan Walsh', app:'109-B', action:'Publish Application in Dev Environment', priority:1, due:'2025-07-14', status:'On Track', system:'Informal Dev Environment', wave:'Simple', submitted:'2025-07-11', reminder:'2025-07-11', completed:'' },
+  { id:6, owner:'Sam Patel', app:'14-B', action:'Publish Application in Dev Environment', priority:1, due:'2025-07-14', status:'On Track', system:'Informal Dev Environment', wave:'Simple', submitted:'2025-07-11', reminder:'2025-07-11', completed:'' },
+  { id:7, owner:'Sam Patel', app:'14-D', action:'Publish Application Delivery Document', priority:1, due:'2025-07-14', status:'Delayed', system:'', wave:'Simple', submitted:'2025-07-11', reminder:'2025-07-11', completed:'' },
+  { id:8, owner:'Theresa Nieto', app:'221-A', action:'Publish Application Delivery Document', priority:1, due:'2025-07-14', status:'Not Initiated', system:'', wave:'', submitted:'2025-07-11', reminder:'2025-07-11', completed:'' },
+  { id:9, owner:'Jordan Walsh', app:'Bulk Sanitization', action:'Complete Approval of App Delivery Doc in QDocs', priority:2, due:'2025-05-01', status:'Not Initiated', system:'Quality Docs', wave:'', submitted:'', reminder:'', completed:'' },
+  { id:10, owner:'Sam Patel', app:'221-B', action:'Publish Application in Dev Environment', priority:1, due:'2025-05-10', status:'Delayed', system:'Informal Dev Environment', wave:'Simple', submitted:'2025-07-11', reminder:'2025-07-11', completed:'' },
+  { id:11, owner:'Theresa Nieto', app:'327-A', action:'Publish Application in Dev Environment', priority:1, due:'2025-07-14', status:'On Track', system:'Informal Dev Environment', wave:'Simple', submitted:'2025-07-11', reminder:'2025-07-11', completed:'' },
+  { id:12, owner:'Alex Kim', app:'Bulk Sanitization', action:'Complete Approval of App Delivery Doc in QDocs (Reviewer 2)', priority:2, due:'2025-05-15', status:'Not Initiated', system:'Quality Docs', wave:'', submitted:'', reminder:'', completed:'' },
+];
+
+let actions = [];
+let nextId = 100;
+let editingId = null;
+let emailingIds = [];
+let currentTab = 'list';
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { const d = JSON.parse(raw); actions = d.actions || SEED; nextId = d.nextId || 100; }
+    else { actions = SEED; nextId = 100; }
+  } catch(e) { actions = SEED; nextId = 100; }
+}
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ actions, nextId }));
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify({ actions, nextId }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `action-tracker-${today()}.json`; a.click();
+  toast('Data exported ✓');
+}
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      actions = d.actions || []; nextId = d.nextId || 100;
+      save(); refresh(); toast('Data imported ✓');
+    } catch { toast('Invalid file'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function today() { return new Date().toISOString().slice(0,10); }
+function isOverdue(a) { return a.status !== 'Complete' && a.due && a.due !== 'TBD' && a.due < today(); }
+function fmtDate(d) {
+  if (!d || d === 'TBD' || d === '') return '—';
+  const [y,m,day] = d.split('-');
+  return `${parseInt(m)}/${parseInt(day)}/${y.slice(2)}`;
+}
+function daysUntil(d) {
+  if (!d || d === '') return null;
+  return Math.ceil((new Date(d) - new Date(today())) / 86400000);
+}
+function initials(name) { return name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase(); }
+
+const AVATAR_COLORS = [
+  { bg:'#E6F1FB', text:'#185fa5' }, { bg:'#E1F5EE', text:'#0F6E56' },
+  { bg:'#FAEEDA', text:'#854F0B' }, { bg:'#FBEAF0', text:'#993556' },
+  { bg:'#EEEDFE', text:'#534AB7' }, { bg:'#FCEBEB', text:'#A32D2D' },
+];
+const ownerColorMap = {};
+let colorIdx = 0;
+function ownerColor(name) {
+  if (!ownerColorMap[name]) ownerColorMap[name] = AVATAR_COLORS[(colorIdx++) % AVATAR_COLORS.length];
+  return ownerColorMap[name];
+}
+
+function statusBadgeHTML(a) {
+  if (isOverdue(a)) return `<span class="badge badge-overdue">⚠ Overdue</span>`;
+  const m = { 'Complete':'badge-complete','On Track':'badge-ontrack','Delayed':'badge-delayed','Not Initiated':'badge-notinit' };
+  return `<span class="badge ${m[a.status]||'badge-notinit'}">${a.status}</span>`;
+}
+function priorityHTML(p) {
+  return `<span class="priority-pip"><span class="pip pip-${p}"></span>P${p}</span>`;
+}
+
+function toast(msg, duration=2800) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), duration);
+}
+
+// ─── WEEK BADGE ──────────────────────────────────────────────────────────────
+function setWeekBadge() {
+  const now = new Date();
+  const start = new Date(now); start.setDate(now.getDate() - now.getDay() + 1);
+  const end = new Date(start); end.setDate(start.getDate() + 6);
+  const fmt = d => d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+  document.getElementById('week-badge').textContent = `Week of ${fmt(start)} – ${fmt(end)}`;
+}
+
+// ─── METRICS ─────────────────────────────────────────────────────────────────
+function renderMetrics() {
+  const total = actions.length;
+  const complete = actions.filter(a=>a.status==='Complete').length;
+  const overdue = actions.filter(isOverdue).length;
+  const delayed = actions.filter(a=>a.status==='Delayed').length;
+  const notInit = actions.filter(a=>a.status==='Not Initiated').length;
+  const pct = total ? Math.round(complete/total*100) : 0;
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Total actions</div><div class="metric-value">${total}</div><div class="metric-sub">${pct}% complete</div></div>
+    <div class="metric"><div class="metric-label">Complete</div><div class="metric-value success">${complete}</div></div>
+    <div class="metric"><div class="metric-label">Overdue</div><div class="metric-value danger">${overdue}</div><div class="metric-sub">${overdue ? 'Need immediate attention' : 'All clear'}</div></div>
+    <div class="metric"><div class="metric-label">Delayed</div><div class="metric-value warning">${delayed}</div></div>
+    <div class="metric"><div class="metric-label">Not initiated</div><div class="metric-value info">${notInit}</div></div>
+  `;
+  document.getElementById('tc-list').textContent = total;
+  const owners = [...new Set(actions.map(a=>a.owner))].length;
+  document.getElementById('tc-owners').textContent = owners;
+}
+
+// ─── LIST ─────────────────────────────────────────────────────────────────────
+function getFiltered() {
+  const q = document.getElementById('q-search').value.toLowerCase();
+  const st = document.getElementById('q-status').value;
+  const ow = document.getElementById('q-owner').value;
+  const pr = document.getElementById('q-priority').value;
+  let res = actions.filter(a => {
+    if (q && !`${a.owner} ${a.app} ${a.action} ${a.system}`.toLowerCase().includes(q)) return false;
+    if (st === '__overdue') { if (!isOverdue(a)) return false; }
+    else if (st && a.status !== st) return false;
+    if (ow && a.owner !== ow) return false;
+    if (pr && String(a.priority) !== pr) return false;
+    return true;
+  });
+  const sort = document.getElementById('q-sort').value;
+  res.sort((a,b) => {
+    if (sort === 'due') {
+      const da = a.due||'9999-99-99', db = b.due||'9999-99-99';
+      return da < db ? -1 : da > db ? 1 : 0;
+    }
+    if (sort === 'priority') return a.priority - b.priority;
+    if (sort === 'status') return a.status.localeCompare(b.status);
+    if (sort === 'owner') return a.owner.localeCompare(b.owner);
+    return 0;
+  });
+  // overdue always first
+  res.sort((a,b) => (isOverdue(b)?1:0) - (isOverdue(a)?1:0));
+  return res;
+}
+
+function renderList() {
+  const filtered = getFiltered();
+  const tbody = document.getElementById('list-body');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div>No actions match your filters</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(a => {
+    const ov = isOverdue(a);
+    const du = daysUntil(a.due);
+    const duStr = du === null ? '—' : ov ? `${Math.abs(du)}d overdue` : du === 0 ? 'Today' : `In ${du}d`;
+    const needsMail = ov || a.status === 'Delayed' || a.status === 'Not Initiated';
+    return `<tr class="${ov?'overdue-row':''}">
+      <td style="white-space:nowrap; font-weight:500;">${a.owner}</td>
+      <td class="muted">${a.app}</td>
+      <td class="td-action" title="${a.action}"><span class="td-action-text">${a.action}</span></td>
+      <td>${priorityHTML(a.priority)}</td>
+      <td class="${ov?'overdue-date':''}" style="white-space:nowrap;">${fmtDate(a.due)}<br><span style="font-size:11px;color:${ov?'var(--c-overdue-text)':'var(--text-faint)'};">${duStr}</span></td>
+      <td>${statusBadgeHTML(a)}</td>
+      <td class="muted" style="font-size:12px;">${fmtDate(a.reminder)}</td>
+      <td>
+        <div class="actions-cell">
+          ${needsMail ? `<button class="icon-btn mail" title="Draft reminder email" onclick="openEmailSingle(${a.id})">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 01-2.06 0L2 7"/></svg>
+          </button>` : ''}
+          <button class="icon-btn" title="Edit" onclick="openEdit(${a.id})">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="icon-btn del" title="Delete" onclick="deleteAction(${a.id})">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function populateOwnerFilter() {
+  const sel = document.getElementById('q-owner');
+  const cur = sel.value;
+  const owners = [...new Set(actions.map(a=>a.owner))].sort();
+  sel.innerHTML = `<option value="">All owners</option>` + owners.map(o=>`<option ${o===cur?'selected':''}>${o}</option>`).join('');
+}
+
+// ─── OWNERS ──────────────────────────────────────────────────────────────────
+function renderOwners() {
+  const groups = {};
+  actions.forEach(a => { if (!groups[a.owner]) groups[a.owner] = []; groups[a.owner].push(a); });
+  const sorted = Object.entries(groups).sort(([,a],[,b]) => {
+    const score = g => g.filter(isOverdue).length * 1000 + g.filter(x=>x.status==='Delayed').length * 100 + g.filter(x=>x.status==='Not Initiated').length * 10;
+    return score(b) - score(a);
+  });
+  document.getElementById('owner-grid').innerHTML = sorted.map(([owner, items]) => {
+    const total = items.length;
+    const complete = items.filter(a=>a.status==='Complete').length;
+    const ontrack = items.filter(a=>a.status==='On Track' && !isOverdue(a)).length;
+    const delayed = items.filter(a=>a.status==='Delayed' && !isOverdue(a)).length;
+    const overdueCnt = items.filter(isOverdue).length;
+    const ni = items.filter(a=>a.status==='Not Initiated').length;
+    const hasAlert = overdueCnt > 0 || delayed > 0;
+    const pending = items.filter(a=>a.status!=='Complete').sort((a,b)=>(isOverdue(b)?1:0)-(isOverdue(a)?1:0));
+    const col = ownerColor(owner);
+
+    const w = n => Math.round(n/total*100);
+    const bars = [
+      { w: w(complete), color: 'var(--c-complete-bar)' },
+      { w: w(ontrack), color: 'var(--c-ontrack-bar)' },
+      { w: w(delayed), color: 'var(--c-delayed-bar)' },
+      { w: w(overdueCnt), color: 'var(--c-overdue-bar)' },
+      { w: w(ni), color: 'var(--c-notinit-bar)' },
+    ];
+
+    return `<div class="owner-card ${hasAlert?'has-alert':''}">
+      <div class="owner-header">
+        <div class="avatar" style="background:${col.bg};color:${col.text}">${initials(owner)}</div>
+        <div class="owner-info">
+          <div class="owner-name">${owner}</div>
+          <div class="owner-meta">${total} action${total!==1?'s':''} · ${complete} complete${overdueCnt?` · <strong style="color:var(--c-overdue-text)">${overdueCnt} overdue</strong>`:''}${delayed?` · ${delayed} delayed`:''}</div>
+        </div>
+        ${hasAlert ? `<button class="btn btn-sm btn-danger" onclick="openEmailOwner('${owner}')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 01-2.06 0L2 7"/></svg>
+          Remind
+        </button>` : ''}
+      </div>
+      <div class="progress-bar">${bars.map(b=>`<div class="progress-seg" style="width:${b.w}%;background:${b.color}"></div>`).join('')}</div>
+      <div class="action-list">
+        ${pending.slice(0,5).map(a => {
+          const ov = isOverdue(a);
+          return `<div class="action-item">
+            <span class="pip pip-${a.priority}" style="margin-top:4px;flex-shrink:0;"></span>
+            <div style="flex:1">
+              <div class="action-item-text">${a.action}</div>
+              <div class="action-item-app">${a.app}${a.system?' · '+a.system:''}</div>
+            </div>
+            <div class="action-item-meta">
+              <span style="font-size:11px;${ov?'color:var(--c-overdue-text);font-weight:600;':'color:var(--text-faint);'}">
+                ${ov?'⚠ ':''} ${fmtDate(a.due)}
+              </span>
+              ${statusBadgeHTML(a)}
+            </div>
+          </div>`;
+        }).join('')}
+        ${pending.length > 5 ? `<div style="font-size:11px;color:var(--text-faint);padding-top:6px;">+${pending.length-5} more pending</div>` : ''}
+        ${!pending.length ? `<div style="font-size:12px;color:var(--text-faint);padding:6px 0;">All actions complete ✓</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── OVERVIEW ─────────────────────────────────────────────────────────────────
+function renderOverview() {
+  // Owner bars
+  const groups = {};
+  actions.forEach(a => { if (!groups[a.owner]) groups[a.owner] = []; groups[a.owner].push(a); });
+  const sorted = Object.entries(groups).sort(([,a],[,b]) => b.length - a.length);
+  const maxCount = Math.max(...sorted.map(([,v])=>v.length));
+  document.getElementById('owner-bars').innerHTML = sorted.map(([owner, items]) => {
+    const complete = items.filter(a=>a.status==='Complete').length;
+    const ov = items.filter(isOverdue).length;
+    const delayed = items.filter(a=>a.status==='Delayed'&&!isOverdue(a)).length;
+    const ni = items.filter(a=>a.status==='Not Initiated').length;
+    const ontrack = items.length - complete - ov - delayed - ni;
+    const total = items.length;
+    const pct = w => Math.round(w/maxCount*100);
+    return `<div class="bar-row">
+      <div class="bar-label" title="${owner}">${owner}</div>
+      <div class="bar-track">
+        <div class="bar-seg" style="width:${pct(complete)}%;background:var(--c-complete-bar);"></div>
+        <div class="bar-seg" style="width:${pct(ontrack < 0 ? 0 : ontrack)}%;background:var(--c-ontrack-bar);"></div>
+        <div class="bar-seg" style="width:${pct(delayed)}%;background:var(--c-delayed-bar);"></div>
+        <div class="bar-seg" style="width:${pct(ov)}%;background:var(--c-overdue-bar);"></div>
+        <div class="bar-seg" style="width:${pct(ni)}%;background:var(--c-notinit-bar);"></div>
+      </div>
+      <div class="bar-total">${total}</div>
+    </div>`;
+  }).join('');
+
+  // Donut
+  const statuses = [
+    { label:'Complete', count: actions.filter(a=>a.status==='Complete').length, color:'#639922' },
+    { label:'On track', count: actions.filter(a=>a.status==='On Track'&&!isOverdue(a)).length, color:'#378add' },
+    { label:'Delayed', count: actions.filter(a=>a.status==='Delayed'&&!isOverdue(a)).length, color:'#ef9f27' },
+    { label:'Overdue', count: actions.filter(isOverdue).length, color:'#e24b4a' },
+    { label:'Not initiated', count: actions.filter(a=>a.status==='Not Initiated'&&!isOverdue(a)).length, color:'#aaa9a4' },
+  ].filter(s=>s.count>0);
+  drawDonut(statuses);
+  document.getElementById('donut-legend').innerHTML = statuses.map(s=>`
+    <div class="legend-row">
+      <span class="legend-swatch" style="background:${s.color}"></span>
+      <span class="legend-label">${s.label}</span>
+      <span class="legend-val">${s.count}</span>
+    </div>`).join('');
+
+  // Timeline — due in next 30 days, by week
+  const bins = { 'Overdue':[], 'This week':[], 'Next week':[], 'In 2–4 weeks':[], 'Later':[] };
+  actions.filter(a=>a.status!=='Complete').forEach(a => {
+    if (!a.due) return;
+    const du = daysUntil(a.due);
+    if (du < 0) bins['Overdue'].push(a);
+    else if (du <= 7) bins['This week'].push(a);
+    else if (du <= 14) bins['Next week'].push(a);
+    else if (du <= 28) bins['In 2–4 weeks'].push(a);
+    else bins['Later'].push(a);
+  });
+  const maxT = Math.max(...Object.values(bins).map(v=>v.length), 1);
+  const tColors = { 'Overdue':'var(--c-overdue-bar)', 'This week':'var(--c-delayed-bar)', 'Next week':'var(--c-ontrack-bar)', 'In 2–4 weeks':'var(--c-ontrack-bar)', 'Later':'var(--c-notinit-bar)' };
+  document.getElementById('timeline-bars').innerHTML = Object.entries(bins).map(([label, items]) => `
+    <div class="bar-row">
+      <div class="bar-label">${label}</div>
+      <div class="bar-track"><div class="bar-seg" style="width:${Math.round(items.length/maxT*100)}%;background:${tColors[label]};"></div></div>
+      <div class="bar-total">${items.length}</div>
+    </div>`).join('');
+
+  // Priority bars
+  const ps = [1,2,3,4,5].map(p => ({
+    label: `P${p}`,
+    total: actions.filter(a=>a.priority===p).length,
+    open: actions.filter(a=>a.priority===p&&a.status!=='Complete').length,
+  }));
+  const maxP = Math.max(...ps.map(p=>p.total), 1);
+  document.getElementById('priority-bars').innerHTML = ps.filter(p=>p.total>0).map(p=>`
+    <div class="bar-row">
+      <div class="bar-label">${p.label}</div>
+      <div class="bar-track">
+        <div class="bar-seg" style="width:${Math.round((p.total-p.open)/maxP*100)}%;background:var(--c-complete-bar);"></div>
+        <div class="bar-seg" style="width:${Math.round(p.open/maxP*100)}%;background:${p.label==='P1'?'var(--c-overdue-bar)':'var(--c-ontrack-bar)'};"></div>
+      </div>
+      <div class="bar-total">${p.total}</div>
+    </div>`).join('');
+}
+
+function drawDonut(segments) {
+  const canvas = document.getElementById('donut-canvas');
+  const ctx = canvas.getContext('2d');
+  const cx = 65, cy = 65, r = 52, innerR = 34;
+  ctx.clearRect(0,0,130,130);
+  const total = segments.reduce((s,x)=>s+x.count,0);
+  if (!total) return;
+  let angle = -Math.PI/2;
+  segments.forEach(s => {
+    const slice = (s.count/total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,angle,angle+slice);
+    ctx.closePath();
+    ctx.fillStyle = s.color;
+    ctx.fill();
+    angle += slice;
+  });
+  ctx.beginPath(); ctx.arc(cx,cy,innerR,0,Math.PI*2);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#fff';
+  ctx.fill();
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#000';
+  ctx.font = 'bold 18px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(total, cx, cy-6);
+  ctx.font = '10px Inter, sans-serif';
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-faint').trim() || '#999';
+  ctx.fillText('total', cx, cy+10);
+}
+
+// ─── EMAIL ────────────────────────────────────────────────────────────────────
+let currentEmailIds = [];
+
+function openEmailSingle(id) {
+  const a = actions.find(x=>x.id===id);
+  if (!a) return;
+  currentEmailIds = [id];
+  const ov = isOverdue(a);
+  const du = daysUntil(a.due);
+  const urgency = ov
+    ? `This action is now <strong>${Math.abs(du)} day${Math.abs(du)!==1?'s':''} overdue</strong> (was due ${fmtDate(a.due)}).`
+    : `This action is due on <strong>${fmtDate(a.due)}</strong> and is currently marked as <em>${a.status}</em>.`;
+
+  document.getElementById('email-meta').innerHTML = `<span>To:</span> ${a.owner} &nbsp;·&nbsp; <span>Re:</span> ${a.app} — ${a.action}`;
+  document.getElementById('email-preview').innerText =
+`Subject: ${ov?`[OVERDUE] Action required: ${a.app}`:`[Reminder] Action due: ${a.app}`}
+
+Hi ${a.owner.split(' ')[0]},
+
+I'm following up on an action item assigned to you that requires your attention.
+
+Action: ${a.action}
+App: ${a.app}
+Priority: P${a.priority}
+Due date: ${fmtDate(a.due)}
+Status: ${a.status}${a.system?'\nSystem: '+a.system:''}
+
+${ov
+? `This item is now overdue by ${Math.abs(du)} day${Math.abs(du)!==1?'s':''}. Prompt resolution is critical to keeping the project on track.`
+: `Please confirm your progress or flag any blockers so we can help unblock you in time.`}
+
+Could you please reply with a status update or update the tracker directly?
+
+Many thanks,`;
+
+  document.getElementById('modal-email').classList.add('open');
+}
+
+function openEmailOwner(owner) {
+  const items = actions.filter(a=>a.owner===owner && a.status!=='Complete');
+  if (!items.length) return;
+  currentEmailIds = items.map(a=>a.id);
+  const ov = items.filter(isOverdue);
+  const listLines = items.map(a=>`  • ${a.action} (${a.app}) — due ${fmtDate(a.due)} — ${isOverdue(a)?'⚠ OVERDUE':a.status}`).join('\n');
+  const subject = ov.length
+    ? `[Action required] ${ov.length} overdue item${ov.length>1?'s':''} — ${owner}`
+    : `[Reminder] ${items.length} pending action${items.length>1?'s':''} — ${owner}`;
+
+  document.getElementById('email-meta').innerHTML = `<span>To:</span> ${owner} &nbsp;·&nbsp; <span>${items.length} pending items</span>`;
+  document.getElementById('email-preview').innerText =
+`Subject: ${subject}
+
+Hi ${owner.split(' ')[0]},
+
+I'm writing to flag ${items.length} pending action item${items.length>1?'s':''} that require${items.length===1?'s':''} your attention:
+
+${listLines}
+
+${ov.length
+? `${ov.length} of these item${ov.length>1?'s are':' is'} now overdue. Your immediate response is needed to avoid further delays to the project.`
+: `Please confirm your progress on each, or flag any blockers so we can assist.`}
+
+Please reply with a status update for each item, or update the tracker directly.
+
+Many thanks,`;
+
+  document.getElementById('modal-email').classList.add('open');
+}
+
+function copyEmail() {
+  const txt = document.getElementById('email-preview').innerText;
+  navigator.clipboard.writeText(txt).then(()=>toast('Email copied to clipboard ✓')).catch(()=>{
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove(); toast('Email copied ✓');
+  });
+}
+
+function markReminded() {
+  const t = today();
+  currentEmailIds.forEach(id => {
+    const a = actions.find(x=>x.id===id);
+    if (a) a.reminder = t;
+  });
+  save(); refresh(); closeModal('modal-email');
+  toast(`Reminder date updated for ${currentEmailIds.length} action${currentEmailIds.length>1?'s':''} ✓`);
+}
+
+// ─── FORM ─────────────────────────────────────────────────────────────────────
+function openAdd() {
+  editingId = null;
+  document.getElementById('form-title').textContent = 'Add action';
+  ['f-owner','f-app','f-system','f-wave'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-action').value = '';
+  document.getElementById('f-due').value = '';
+  document.getElementById('f-priority').value = '2';
+  document.getElementById('f-status').value = 'Not Initiated';
+  document.getElementById('modal-form').classList.add('open');
+  setTimeout(()=>document.getElementById('f-owner').focus(), 100);
+}
+
+function openEdit(id) {
+  const a = actions.find(x=>x.id===id);
+  if (!a) return;
+  editingId = id;
+  document.getElementById('form-title').textContent = 'Edit action';
+  document.getElementById('f-owner').value = a.owner;
+  document.getElementById('f-app').value = a.app;
+  document.getElementById('f-action').value = a.action;
+  document.getElementById('f-due').value = a.due || '';
+  document.getElementById('f-priority').value = a.priority;
+  document.getElementById('f-status').value = a.status;
+  document.getElementById('f-system').value = a.system || '';
+  document.getElementById('f-wave').value = a.wave || '';
+  document.getElementById('modal-form').classList.add('open');
+}
+
+function saveAction() {
+  const owner = document.getElementById('f-owner').value.trim();
+  const app = document.getElementById('f-app').value.trim();
+  const action = document.getElementById('f-action').value.trim();
+  if (!owner || !app || !action) { toast('Please fill in Owner, App and Action ✗'); return; }
+  const data = {
+    owner, app, action,
+    priority: parseInt(document.getElementById('f-priority').value),
+    due: document.getElementById('f-due').value,
+    status: document.getElementById('f-status').value,
+    system: document.getElementById('f-system').value.trim(),
+    wave: document.getElementById('f-wave').value.trim(),
+  };
+  if (editingId) {
+    const idx = actions.findIndex(a=>a.id===editingId);
+    if (data.status === 'Complete' && actions[idx].status !== 'Complete') data.completed = today();
+    actions[idx] = { ...actions[idx], ...data };
+    toast('Action updated ✓');
+  } else {
+    actions.push({ id: nextId++, submitted: today(), reminder:'', completed:'', ...data });
+    toast('Action added ✓');
+  }
+  save(); closeModal('modal-form'); refresh();
+}
+
+function deleteAction(id) {
+  if (!confirm('Delete this action? This cannot be undone.')) return;
+  actions = actions.filter(a=>a.id!==id);
+  save(); refresh(); toast('Action deleted');
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  ['list','owners','overview'].forEach(t=>{
+    document.getElementById(`tab-${t}`).style.display = t===tab?'block':'none';
+  });
+  if (tab === 'owners') renderOwners();
+  if (tab === 'overview') renderOverview();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// close on overlay click
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) closeModal(o.id); });
+});
+// close on ESC
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o=>closeModal(o.id));
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function refresh() {
+  renderMetrics();
+  populateOwnerFilter();
+  renderList();
+  if (currentTab === 'owners') renderOwners();
+  if (currentTab === 'overview') renderOverview();
+}
+
+
+// ─── PWA ─────────────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+let swReg = null;
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      swReg = reg;
+      reg.addEventListener('updatefound', () => {
+        const newSW = reg.installing;
+        newSW.addEventListener('statechange', () => {
+          if (newSW.state === 'installed' && navigator.serviceWorker.controller) {
+            document.getElementById('update-bar').classList.add('visible');
+          }
+        });
+      });
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      window.location.reload();
+    });
+  });
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('pwa_dismissed')) {
+    setTimeout(() => document.getElementById('install-bar').classList.add('visible'), 2000);
+  }
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-bar').classList.remove('visible');
+  toast('App installed! Find it in your taskbar or desktop ✓');
+  deferredPrompt = null;
+});
+
+function doInstall() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(r => {
+    deferredPrompt = null;
+    document.getElementById('install-bar').classList.remove('visible');
+  });
+}
+function dismissInstall() {
+  document.getElementById('install-bar').classList.remove('visible');
+  localStorage.setItem('pwa_dismissed', '1');
+}
+function doUpdate() {
+  if (swReg && swReg.waiting) swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+  document.getElementById('update-bar').classList.remove('visible');
+}
+
+// Offline indicator
+function updateOnlineStatus() {
+  document.getElementById('offline-badge').classList.toggle('visible', !navigator.onLine);
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+// ─────────────────────────────────────────────────────────────────────────────
+load();
+setWeekBadge();
+refresh();
+</script>
+</body>
+</html>
